@@ -1,0 +1,35 @@
+# Local credentials
+youtube_api_key.txt
+.env
+.env.*
+!.env.example
+
+# Python environment and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Collected data and generated results; only the synthetic input is shared
+*.csv
+!cleaning_pipeline/sample_input.csv
+cleaning_pipeline/ket_qua/
+cleaning_pipeline/sample_output/
+cleaning_pipeline/chay_mau_*/
+cleaning_pipeline/ket_qua_*/
+**/NOI_BO/
+*.log
+*.tmp
+*.zip
+
+# Local editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/AnhHoang0529/vn-nsw-dictionary",
+  "commit": "118724860f1f4aedc80b38b7ada5d88533e1a8ab",
+  "url": "https://raw.githubusercontent.com/AnhHoang0529/vn-nsw-dictionary/118724860f1f4aedc80b38b7ada5d88533e1a8ab/vi-nsw-dict.json",
+  "sha256": "8b7b19a6af39f88b5ed07c307c7b3b6a64664dbf69e06e13a930ed5da9d90524",
+  "entries": 3506,
+  "derived_from": "https://github.com/ngxtnhi/ViLexNorm",
+  "upstream_dataset_license": "CC-BY-NC-SA-4.0",
+  "note": "Repository README states this dictionary is extracted from ViLexNorm. Retain upstream attribution and research/noncommercial terms; no separate dictionary license asserted here."
+}
