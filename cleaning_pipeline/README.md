@@ -115,13 +115,7 @@ Có thể điền KEEP/DROP/ESCALATE cùng mã người duyệt trong `can_duyet
 ## Chạy bằng lệnh và kiểm thử
 
 ```powershell
-# Chạy làm sạch cơ bản (lưu kết quả vào thư mục mới):
 .\.venv\Scripts\python.exe -X utf8 -B .\cleaning_pipeline\clean.py --input .\cleaning_pipeline\sample_input.csv --output .\cleaning_pipeline\ket_qua\chay_mau_moi --local-review
-
-# Áp dụng quyết định từ file can_duyet.csv qua dòng lệnh (không cần mở giao diện GUI):
-.\.venv\Scripts\python.exe -X utf8 -B .\cleaning_pipeline\clean.py --input .\cleaning_pipeline\sample_input.csv --output .\cleaning_pipeline\ket_qua\lan_2 --decisions .\cleaning_pipeline\ket_qua\chay_mau_moi\can_duyet.csv
-
-# Chạy kiểm thử đơn vị:
 .\.venv\Scripts\python.exe -X utf8 -B -m unittest discover -s cleaning_pipeline
 ```
 
@@ -130,3 +124,11 @@ Có thể điền KEEP/DROP/ESCALATE cùng mã người duyệt trong `can_duyet
 Bản GitHub chỉ gồm bộ lọc CSV, không gồm bộ cào dữ liệu, API key, CSV thật hay môi trường `.venv`. Kết quả thực tế cần được đánh giá bằng mẫu đọc thủ công; tỷ lệ PASS không phải tỷ lệ làm sạch chính xác.
 
 Tên/mã người duyệt được giữ đúng như nhập (chỉ bỏ khoảng trắng ở hai đầu), trong cột `reviewer` của `chi_tiet/lich_su_duyet.csv` và các bản chi tiết. Đây là thông tin thành viên xử lý dữ liệu, không phải tên người được cào trong nội dung. Các bản sạch vẫn ẩn danh nội dung như trước. Mã RV đã lưu từ bản cũ được giữ nguyên vì không có bảng đối chiếu tên gốc; không suy đoán người duyệt cho các quyết định cũ. Bản cập nhật có cầu nối kiểm tra đúng dữ liệu/cấu hình/quy tắc của phiên bản ngay trước để tiếp tục duyệt mà giữ mã dòng và lịch sử.
+
+## Tốc độ xử lý bài dài và tiến độ
+
+Bản cập nhật dùng `fast_ner.py` cho Underthesea 9.5.0: giữ nguyên mô hình, mẫu đặc trưng và toàn bộ ngữ cảnh, chỉ bỏ thao tác quét lại toàn bài trong mỗi phép tính đặc trưng. Không cắt bớt văn bản; không sửa thư viện đã cài. Phiên bản Underthesea khác dùng đường xử lý gốc. Kiểm thử đối chiếu đặc trưng của cả ba mô hình và kết quả nhận diện tên với thư viện gốc.
+
+Giao diện hiển thị bước hiện tại, số dòng đã xử lý của bước đó và thời gian đã chạy. Số dòng này không phải phần trăm hoàn tất toàn bộ pipeline. Các bước kiểm tra trùng và xuất tệp có thông báo riêng.
+
+Đo thực tế ngày 30/11/2026: file 594 dòng (đã chuẩn hóa ngày), bản cập nhật hoàn thành trong 73,51 giây trên máy kiểm thử. Đây không phải cam kết thời gian cho mọi máy/dữ liệu. Cửa sổ đã mở trước khi cập nhật vẫn chạy code cũ; cần mở cửa sổ mới để dùng bản tối ưu. Quy tắc kiểm tra phiên gắn với mã nguồn vẫn áp dụng: để duyệt với bản này, dùng kết quả tạo bởi bản này; các thư mục kết quả cũ được giữ nguyên.

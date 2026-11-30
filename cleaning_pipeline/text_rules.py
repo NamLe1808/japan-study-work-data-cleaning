@@ -232,7 +232,7 @@ class PersonRedactor:
     """Mask local PER detections and honorifics followed by common given names."""
 
     def __init__(self, protected_names, entity_names=None):
-        from underthesea import ner
+        from fast_ner import ner
 
         self.ner = ner
         self.entity_names = tuple(protected_names if entity_names is None else entity_names)

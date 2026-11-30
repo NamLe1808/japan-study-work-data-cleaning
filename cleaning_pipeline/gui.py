@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
+from time import monotonic
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinter.font import nametofont
@@ -72,6 +73,9 @@ class CleanerApp:
         self.review_rows = {}
         self.previous_output = None
         self.events = SimpleQueue()
+        self.progress_events = SimpleQueue()
+        self.progress_started = monotonic()
+        self.latest_progress = ('Đang chuẩn bị', 0, 0)
         self.last_session = self.read_session()
         ttk.Style(root).configure('TButton', font=('Segoe UI', 10), padding=(12, 7), width=0)
 
@@ -286,6 +290,8 @@ class CleanerApp:
             return
         self.previous_output = self.output_path
         self.running = True
+        self.progress_started = monotonic()
+        self.latest_progress = ('Đang chuẩn bị', 0, 0)
         for button in (self.choose_input_button, self.sample_button, self.choose_output_button, self.run_button, self.review_button, self.batch_button, self.load_result_button, self.open_button, self.open_review_file_button, self.resume_button):
             button.state(['disabled'])
         self.status.set('Đang làm sạch CSV…')
@@ -311,9 +317,11 @@ class CleanerApp:
         try:
             if batch is not None:
                 previous, choices, reviewer = batch
-                report = apply_batch_review([input_path], config, previous, destination, choices, reviewer)
+                report = apply_batch_review([input_path], config, previous, destination, choices, reviewer,
+                                            progress=self.report_progress)
             else:
-                report = run([input_path], config, destination, local_review=True, decisions=decisions)
+                report = run([input_path], config, destination, local_review=True, decisions=decisions,
+                             progress=self.report_progress)
         except InputError as error:
             code = str(error).split('. ', 1)[0].split()[-1]
             self.events.put((None, ERROR_MESSAGES.get(code, 'Không thể đọc hoặc xử lý tệp CSV.')))
@@ -332,10 +340,22 @@ class CleanerApp:
                 pass  # The completed result remains usable with manual source selection.
             self.events.put((destination, report))
 
+    def report_progress(self, stage, done, total):
+        self.progress_events.put((stage, done, total))
+
     def check_result(self):
+        while not self.progress_events.empty():
+            self.latest_progress = self.progress_events.get_nowait()
         try:
             destination, result = self.events.get_nowait()
         except Empty:
+            stage, done, total = self.latest_progress
+            elapsed = int(monotonic() - self.progress_started)
+            detail = f' — {done}/{total} dòng' if total else ''
+            message = f'{stage}{detail}\nĐã chạy {elapsed // 60} phút {elapsed % 60:02d} giây.'
+            self.status.set(message)
+            if self.review_window is not None and self.review_window.winfo_exists():
+                self.review_status.set(message)
             self.root.after(75, self.check_result)
             return
         self.running = False

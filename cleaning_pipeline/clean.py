@@ -620,7 +620,11 @@ def apply_reviews(entries, path, run_id, redact_names, config):
             entry.review.append('MANUAL_ESCALATE')
 
 
-def run(inputs, config, output, *, local_review=False, decisions=None):
+def run(inputs, config, output, *, local_review=False, decisions=None, progress=None):
+    def notify(stage, done=0, total=0):
+        if progress is not None:
+            progress(stage, done, total)
+    notify('Đọc dữ liệu và tải bộ xử lý')
     if output.exists():
         raise InputError('OUTPUT_ALREADY_EXISTS')
     try:
@@ -639,7 +643,7 @@ def run(inputs, config, output, *, local_review=False, decisions=None):
     entries, has_keyword = read_inputs(inputs)
     digest = hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode())
     digest.update(version('underthesea').encode())
-    for filename in ('clean.py', 'text_rules.py', 'teencode.py'):
+    for filename in ('clean.py', 'text_rules.py', 'teencode.py', 'fast_ner.py'):
         digest.update(Path(__file__).with_name(filename).read_bytes())
     for entry in entries:
         digest.update(json.dumps([entry.ref, entry.raw], sort_keys=True).encode())
@@ -666,8 +670,10 @@ def run(inputs, config, output, *, local_review=False, decisions=None):
 
     record_stage('read_csv')
     aliases = Aliases()
-    for entry in entries:
+    for index, entry in enumerate(entries):
+        notify('Làm sạch và ẩn danh', index, len(entries))
         prepare(entry, config, redact_names, aliases, teencode)
+    notify('Làm sạch và ẩn danh', len(entries), len(entries))
     # Attribute overlapping rules to the earliest filter in the requested sequence.
     record_stage('empty_or_low_information', {'EMPTY_OR_NO_WORDS', 'LOW_INFORMATION'})
     record_stage('published_date', {'BEFORE_CUTOFF'})
@@ -675,12 +681,15 @@ def run(inputs, config, output, *, local_review=False, decisions=None):
     for entry in entries:
         classify_topic(entry, config)
     record_stage('relevance_and_spam')
+    notify('Kiểm tra trùng lặp')
     find_duplicates(entries, config)
     record_stage('duplicates')
     record_stage('anonymize_and_normalize')
-    for entry in entries:
+    for index, entry in enumerate(entries):
+        notify('Tách từ và bỏ từ dừng', index, len(entries))
         if 'CSV_COLUMN_COUNT' not in entry.reject:
             entry.shared['analysis_text'] = segmenter(entry.normalized_text)
+    notify('Tách từ và bỏ từ dừng', len(entries), len(entries))
     record_stage('segment_compounds_stopwords')
     for entry in entries:
         entry.shared.update(automatic_status=entry.status,
@@ -753,6 +762,7 @@ def run(inputs, config, output, *, local_review=False, decisions=None):
     summary.update(run_id=run_id, manual_decisions=dict(Counter(e.manual_review.get('review_decision')
                    for e in entries if e.manual_review)))
     fields = FIELDS + (('search_keyword',) if has_keyword else ()) + EXTRA_FIELDS
+    notify('Ghi kết quả và thống kê')
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.clean-', dir=output.parent) as stage:
         directory = Path(stage) / 'result'
@@ -793,7 +803,7 @@ def run(inputs, config, output, *, local_review=False, decisions=None):
 
 
 
-def apply_batch_review(inputs, config, previous, output, choices, reviewer, notes=''):
+def apply_batch_review(inputs, config, previous, output, choices, reviewer, notes='', *, progress=None):
     """Replay the complete review ledger, then publish all outputs as one new snapshot."""
     if not choices or not reviewer.strip() or any(v not in {'KEEP', 'DROP', 'ESCALATE'} for v in choices.values()):
         raise InputError('REVIEW_DECISION_OR_REVIEWER_INVALID')
@@ -809,7 +819,7 @@ def apply_batch_review(inputs, config, previous, output, choices, reviewer, note
     with TemporaryDirectory(prefix='review-') as temp:
         path = Path(temp) / 'decisions.csv'
         write_csv(path, CHECK_FIELDS, history.values())
-        return run(inputs, config, output, decisions=path, local_review=(previous / 'NOI_BO').is_dir())
+        return run(inputs, config, output, decisions=path, local_review=(previous / 'NOI_BO').is_dir(), progress=progress)
 
 def load_config(path):
     config = json.loads(path.read_text(encoding='utf-8-sig'))

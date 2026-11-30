@@ -12,6 +12,21 @@ from gui import CleanerApp, DIRECTORY, input_problem
 
 
 class GuiTest(unittest.TestCase):
+    def test_progress_updates_without_publishing_incomplete_output(self):
+        root = tk.Tk()
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        app = CleanerApp(root)
+        app.running = True
+        app.report_progress('Làm sạch và ẩn danh', 205, 594)
+        with patch.object(root, 'after') as timer:
+            app.check_result()
+            timer.assert_called_once()
+        self.assertIn('205/594', app.status.get())
+        self.assertIn('Đã chạy', app.status.get())
+        self.assertTrue(app.running)
+        self.assertIsNone(app.output_path)
+
     def setUp(self):
         self.session_dir = TemporaryDirectory()
         self.addCleanup(self.session_dir.cleanup)
