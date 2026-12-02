@@ -21,7 +21,7 @@ Bấm đúp **Mo-phan-loai.cmd**. Hoặc mở PowerShell tại thư mục gốc 
 2. Chọn một dòng để xem bốn điểm và đoạn văn làm căn cứ. Với dòng có cả hai ý, phần căn cứ ghi rõ ý nào tương ứng với từng nhãn.
 3. Bấm đúp ô **Nhãn** hoặc nhấn **F2** để chọn một nhãn. Chọn **Cần xem lại** để duyệt sau hoặc **Bỏ dòng** để xác nhận ngoài phạm vi.
    - Lọc **Motivation**, **Purpose** hoặc **Preparation** để xem các dòng đang mang nhãn đó. Giữ **Ctrl** khi bấm từng dòng hoặc **Shift** để chọn một dải liên tiếp. Dùng **Chọn tất cả dòng đang hiện** (hoặc **Ctrl+A** trong bảng) để chọn toàn bộ kết quả của bộ lọc.
-   - Bấm **Xác nhận các dòng đã chọn** để chấp nhận các nhãn tự động hiện có. Dòng chưa có nhãn tiếp tục ở danh sách cần xem lại. Sau khi duyệt, bấm **Lưu kết quả…**.
+   - Bấm **Xác nhận nhãn tự động đã chọn** để duyệt các gợi ý tự động, giữ nhãn riêng của từng dòng. Muốn gán cùng một nhãn, kể cả cho các dòng **Cần xem lại**, chọn nhãn ở ô bên dưới rồi bấm **Áp dụng cho … dòng**. Sau khi duyệt, bấm **Lưu kết quả…**.
 4. Bấm **Học từ nhãn đã duyệt** để mô hình học từ lựa chọn của bạn và cập nhật gợi ý cho các dòng chưa chốt. Công cụ dùng cả nhãn đã xác nhận lẫn quyết định bỏ dòng. Nên duyệt ví dụ của cả ba nhóm cùng một số dòng ngoài nhóm để mô hình có dữ liệu học cân bằng hơn.
 5. Bấm **Lưu kết quả…** và chọn thư mục cha. Mỗi lần lưu tạo một thư mục mới. Để làm tiếp, mở `predictions.csv` bằng **Tiếp tục kết quả…**. Với tệp cũ, công cụ tính lại bốn điểm bằng bộ phân loại nhanh và giữ các nhãn đã duyệt. Có thể bấm **AI đọc lại câu khó** để chấm lại các dòng đang chờ duyệt.
 

@@ -99,7 +99,7 @@ class ClassifierApp:
         self.select_all_button = ttk.Button(bulk, text='Chọn tất cả dòng đang hiện',
                                             command=self.select_visible, state='disabled')
         self.select_all_button.grid(row=0, column=0, padx=(0, 8))
-        self.bulk_confirm_button = ttk.Button(bulk, text='Xác nhận các dòng đã chọn',
+        self.bulk_confirm_button = ttk.Button(bulk, text='Xác nhận nhãn tự động đã chọn',
                                               command=self.confirm_selected, state='disabled')
         self.bulk_confirm_button.grid(row=0, column=1, padx=(0, 8))
         ttk.Label(bulk, textvariable=self.selection_status).grid(row=0, column=2, sticky='w')
@@ -121,15 +121,16 @@ class ClassifierApp:
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.bind('<<TreeviewSelect>>', lambda event: self.show_selected())
         self.tree.bind('<Control-a>', self.select_visible)
+        self.tree.bind('<Button-1>', self.keep_selected_labels)
         self.tree.bind('<Double-Button-1>', self.edit_label_cell)
         self.tree.bind('<F2>', self.edit_selected_label)
         self.label_menu = tk.Menu(self.tree, tearoff=False)
         self.label_menu_value = tk.StringVar(master=self.tree)
-        self.label_menu_item = None
+        self.label_menu_items = ()
         for name, decision in CHOICES.items():
             self.label_menu.add_radiobutton(
                 label=name, value=decision, variable=self.label_menu_value,
-                command=lambda value=decision: self.apply_decision(value, item=self.label_menu_item, advance=False),
+                command=lambda value=decision: self.apply_decision(value, items=self.label_menu_items, advance=False),
             )
         ttk.Label(panel, text='Nội dung và căn cứ phân loại · Bấm đúp ô Nhãn để sửa',
                   font=('Segoe UI', 10, 'bold')).grid(row=6, column=0, sticky='w', pady=(10, 4))
@@ -363,11 +364,13 @@ class ClassifierApp:
         self.bulk_confirm_button.configure(state='normal' if confirmable and not self.running else 'disabled')
         self.detail.configure(state='normal')
         self.detail.delete('1.0', 'end')
-        enabled = len(selection) == 1 and not self.running
+        enabled = bool(selection) and not self.running
+        multiple = len(selection) > 1
         self.choice_box.configure(state='readonly' if enabled else 'disabled')
-        self.confirm_button.configure(state='normal' if enabled else 'disabled')
-        self.skip_button.configure(state='normal' if enabled else 'disabled')
-        self.next_button.configure(state='normal' if enabled else 'disabled')
+        self.confirm_button.configure(state='normal' if enabled else 'disabled',
+                                      text=f'Áp dụng cho {len(selection)} dòng' if multiple else 'Xác nhận / sửa nhãn')
+        self.skip_button.configure(state='normal' if enabled and not multiple else 'disabled')
+        self.next_button.configure(state='normal' if enabled and not multiple else 'disabled')
         if selection:
             focused = self.tree.focus()
             row = self.rows[int(focused if focused in selection else selection[0])]
@@ -384,7 +387,10 @@ class ClassifierApp:
             detail += f"\n\n{row['cleaned_text']}\n\nMã dòng: {row['record_id']}"
             self.detail.insert('1.0', detail)
             selected = 'outside_taxonomy' if row['review_status'] == 'outside_taxonomy' else row['label']
-            self.choice.set(next(name for name, value in CHOICES.items() if value == selected))
+            if multiple:
+                self.choice.set('Chọn nhãn cho các dòng đã chọn…')
+            else:
+                self.choice.set(next(name for name, value in CHOICES.items() if value == selected))
         self.detail.configure(state='disabled')
 
     def select_visible(self, _event=None):
@@ -416,6 +422,9 @@ class ClassifierApp:
         self.status.set(message + ' Bấm Lưu kết quả để giữ thay đổi.')
 
     def confirm(self):
+        if self.choice.get() not in CHOICES:
+            self.status.set('Chọn một nhãn trong danh sách rồi bấm Áp dụng.')
+            return
         self.apply_decision(CHOICES[self.choice.get()])
 
     def edit_label_cell(self, event):
@@ -425,6 +434,15 @@ class ClassifierApp:
         if self.tree.column(column, 'id') != 'label':
             return
         return self.post_label_menu(self.tree.identify_row(event.y))
+
+    def keep_selected_labels(self, event):
+        # Preserve a group through the first click of a double-click on its label.
+        selection = self.tree.selection()
+        if len(selection) > 1 and not event.state & 0x0005 and self.tree.identify_region(event.x, event.y) == 'cell':
+            column = self.tree.identify_column(event.x)
+            if self.tree.column(column, 'id') == 'label' and self.tree.identify_row(event.y) in selection:
+                self.tree.focus_set()
+                return 'break'
 
     def edit_selected_label(self, _event):
         selection = self.tree.selection()
@@ -440,22 +458,31 @@ class ClassifierApp:
         if not box:
             return
         x, y, _, height = box
-        self.tree.selection_set(item)
+        if item not in self.tree.selection():
+            self.tree.selection_set(item)
         self.tree.focus(item)
-        self.label_menu_item = item
+        self.label_menu_items = self.tree.selection()
         row = self.rows[int(item)]
-        self.label_menu_value.set('outside_taxonomy' if row['review_status'] == 'outside_taxonomy' else row['label'])
+        value = 'outside_taxonomy' if row['review_status'] == 'outside_taxonomy' else row['label']
+        self.label_menu_value.set(value if len(self.label_menu_items) == 1 else 'mixed')
         try:
             self.label_menu.tk_popup(self.tree.winfo_rootx() + x, self.tree.winfo_rooty() + y + height)
         finally:
             self.label_menu.grab_release()
         return 'break'
 
-    def apply_decision(self, decision, *, item=None, advance=True):
-        selection = self.tree.selection()
-        item = item if item is not None else (selection[0] if len(selection) == 1 else None)
-        if self.running or item is None or not self.tree.exists(item):
+    def apply_decision(self, decision, *, items=None, advance=True):
+        selection = self.tree.selection() if items is None else items
+        if self.running or not selection or not all(self.tree.exists(item) for item in selection):
             return
+        if len(selection) > 1:
+            for item in selection:
+                decide(self.rows[int(item)], decision)
+            self.dirty = True
+            self.refresh(self.tree.focus(), selected_items=selection)
+            self.status.set(f'Đã cập nhật {len(selection)} dòng. Bấm Lưu kết quả để giữ thay đổi.')
+            return
+        item = selection[0]
         row = self.rows[int(item)]
         if not decision and row['review_status'] == 'needs_review':
             self.status.set('Chọn một nhãn chính hoặc bấm Bỏ dòng nếu nội dung không phù hợp.')

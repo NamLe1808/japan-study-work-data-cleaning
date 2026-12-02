@@ -116,7 +116,7 @@ class GuiTests(unittest.TestCase):
         app.select_all_button.invoke()
         self.assertEqual(app.tree.selection(), app.tree.get_children())
         self.assertGreater(len(app.tree.selection()), 1)
-        self.assertTrue(app.confirm_button.instate(['disabled']))
+        self.assertTrue(app.confirm_button.instate(['!disabled']))
         app.bulk_confirm_button.invoke()
         preparation = [r for r in app.rows if r['label'] == 'Preparation']
         self.assertTrue(all(r['review_status'] == 'confirmed' for r in preparation))
@@ -145,6 +145,45 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(app.rows[int(untouched)]['review_status'], 'unconfirmed')
         self.assertEqual(app.tree.selection(), selection)
         self.assertIn('Đã xác nhận nhãn của 2 dòng', app.status.get())
+
+    def test_bulk_edit_pending_rows_survives_save_and_resume(self):
+        self.open_sample()
+        app = self.app
+        before = [dict(r) for r in app.rows]
+        app.filter.set('Cần xem lại')
+        app.refresh()
+        app.select_visible()
+        selected = {int(i) for i in app.tree.selection()}
+        self.assertGreater(len(selected), 1)
+        app.confirm_button.invoke()  # No shared label chosen yet.
+        self.assertEqual(app.rows, before)
+        app.choice.set('Purpose — Mục tiêu muốn đạt')
+        app.confirm_button.invoke()
+        self.assertFalse(app.tree.get_children())
+        with TemporaryDirectory() as temp, patch('text_classification.gui.filedialog.askdirectory', return_value=temp):
+            app.save()
+            resumed = load_predictions(app.output_path / 'predictions.csv')
+            for i, row in enumerate(resumed):
+                if i in selected:
+                    self.assertEqual((row['label'], row['review_status']), ('Purpose', 'confirmed'))
+                    self.assertEqual(row['predicted_label'], before[i]['predicted_label'])
+                else:
+                    self.assertEqual(row, before[i])
+            with (app.output_path / 'verified_labels.csv').open(encoding='utf-8-sig', newline='') as handle:
+                self.assertEqual({r['record_id'] for r in csv.DictReader(handle)}, {before[i]['record_id'] for i in selected})
+
+    def test_f2_edits_all_selected_rows(self):
+        self.open_sample()
+        app = self.app
+        self.root.deiconify()
+        self.root.update()
+        app.tree.selection_set(('0', '1'))
+        app.tree.focus('1')
+        with patch.object(app.label_menu, 'tk_popup'):
+            self.assertEqual(app.edit_selected_label(None), 'break')
+        app.label_menu.invoke(2)  # Purpose
+        self.assertEqual(app.tree.selection(), ('0', '1'))
+        self.assertTrue(all((r['label'], r['review_status']) == ('Purpose', 'confirmed') for r in app.rows[:2]))
 
     def test_invalid_input_preserves_existing_work(self):
         self.open_sample()
