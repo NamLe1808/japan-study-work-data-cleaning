@@ -1,0 +1,8 @@
+record_id,platform,content_type,published_at,original_text,cleaned_text,status
+DEMO_01,youtube,comment,2026-11-01,Vì thích văn hóa Nhật nên tôi chọn du học.,vì thích văn hóa nhật nên tôi chọn du học,PASS
+DEMO_02,facebook,comment,2026-11-01,Tôi muốn lấy bằng rồi làm việc ở Nhật.,tôi muốn lấy bằng rồi làm việc ở nhật,PASS
+DEMO_03,youtube,comment,2026-11-01,Em đang học tiếng Nhật và chuẩn bị hồ sơ.,em đang học tiếng nhật và chuẩn bị hồ sơ,PASS
+DEMO_04,facebook,comment,2026-11-01,Tôi thích văn hóa Nhật và muốn định cư ở đó.,tôi thích văn hóa nhật và muốn định cư ở đó,PASS
+DEMO_05,youtube,comment,2026-11-01,Nhật Bản thế nào?,nhật bản thế nào,PASS
+DEMO_06,facebook,comment,2026-11-01,Tôi không muốn định cư ở Nhật.,tôi không muốn định cư ở nhật,PASS
+DEMO_07,youtube,comment,2026-11-01,Em đang tìm hiểu điều kiện học bổng.,em đang tìm hiểu điều kiện học bổng,PASS

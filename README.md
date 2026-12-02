@@ -1,6 +1,15 @@
 # Japan Study & Work Data Cleaning
 
-Bộ làm sạch dữ liệu tiếng Việt về du học/làm việc tại Nhật. Gồm giao diện lọc CSV và duyệt nhiều dòng; không chứa chương trình cào, dữ liệu thật hoặc mô hình phân loại mục đích.
+Dự án gồm bộ làm sạch CSV và bộ phân loại bình luận tiếng Việt về du học và làm việc tại Nhật.
+
+## Phân loại Motivation / Purpose / Preparation
+
+Trên Windows x64 có Python 64-bit và Tkinter, sau khi clone hoặc pull:
+
+1. Bấm đúp [Cai-AI.cmd](text_classification/Cai-AI.cmd) để tải AI một lần (khoảng 2,5 GB mô hình và gói chạy).
+2. Mở [Mo-phan-loai.cmd](text_classification/Mo-phan-loai.cmd), bật **Dùng AI cục bộ cho câu khó**, rồi thử dữ liệu minh họa hoặc chọn bản nhẹ chứa các dòng PASS.
+
+Có thể mở ngay giao diện để dùng bộ phân loại nhanh. [Hướng dẫn phân loại và duyệt nhãn](text_classification/README.md)
 
 ## Cài đặt Windows
 
